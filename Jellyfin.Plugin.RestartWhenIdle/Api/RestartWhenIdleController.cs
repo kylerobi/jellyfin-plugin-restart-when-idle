@@ -10,6 +10,21 @@ namespace Jellyfin.Plugin.RestartWhenIdle.Api;
 [Route("RestartWhenIdle")]
 public class RestartWhenIdleController(RestartQueue queue) : ControllerBase
 {
+    /// <summary>The script behind the popup. The web client loads it before anyone signs in; it holds nothing private.</summary>
+    [AllowAnonymous]
+    [HttpGet("client.js")]
+    public ActionResult Client()
+    {
+        var stream = typeof(Plugin).Assembly.GetManifestResourceStream(typeof(Plugin).Namespace + ".Web.client.js");
+        if (stream is null)
+        {
+            return NotFound();
+        }
+
+        Response.Headers.CacheControl = "public, max-age=86400";
+        return File(stream, "application/javascript; charset=utf-8");
+    }
+
     [HttpGet]
     public ActionResult<RestartStatus> GetStatus() => queue.GetStatus();
 

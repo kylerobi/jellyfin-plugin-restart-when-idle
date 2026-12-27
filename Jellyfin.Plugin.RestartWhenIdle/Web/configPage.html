@@ -36,7 +36,7 @@
                 </div>
 
                 <button is="emby-button" type="button" id="rwiStart" class="raised button-submit block"><span>Restart when idle</span></button>
-                <button is="emby-button" type="button" id="rwiNow" class="raised block" style="display:none;"><span>Restart now</span></button>
+                <button is="emby-button" type="button" id="rwiNow" class="raised block"><span>Restart anyway</span></button>
                 <button is="emby-button" type="button" id="rwiCancel" class="raised button-cancel block" style="display:none;"><span>Cancel restart</span></button>
             </div>
         </div>
@@ -48,6 +48,7 @@
             var pluginId = 'acec5daf-9f9c-442d-a8b0-b2ed75a30a9d';
             var timer = null;
             var wentDown = false;
+            var streaming = 0;
 
             function el(id) { return page.querySelector('#' + id); }
             function show(id, visible) { el(id).style.display = visible ? '' : 'none'; }
@@ -101,7 +102,9 @@
                 show('rwiOptions', !status.Restarting);
                 show('rwiStart', !status.Restarting);
                 el('rwiStart').querySelector('span').textContent = status.Pending ? 'Update restart time' : 'Restart when idle';
-                show('rwiNow', status.Pending);
+                show('rwiNow', !status.Restarting);
+                el('rwiNow').querySelector('span').textContent = count ? 'Restart anyway' : 'Restart now';
+                streaming = count;
                 show('rwiCancel', status.Pending);
             }
 
@@ -147,7 +150,7 @@
             el('rwiCancel').addEventListener('click', function () { act('DELETE'); });
 
             el('rwiNow').addEventListener('click', function () {
-                if (confirm('Restart now? Anyone still streaming will be cut off.')) {
+                if (!streaming || confirm('Restart anyway? Anyone still streaming will be cut off.')) {
                     act('POST', {}, '/Now');
                 }
             });

@@ -8,10 +8,13 @@ Jellyfin plugin (C#, `Jellyfin.Plugin.RestartWhenIdle/`) that makes restarts wai
 - `RestartQueue` checks sessions every 5 seconds. Decisions are made under its lock, so a cancel can't race a restart.
 - Session, device and item names come from users: the page only sets them with `textContent`.
 
+- `WebHook` adds `client.js` to the web client's page. The script watches for `POST /System/Restart` (XMLHttpRequest and fetch) and shows the popup; its `X-Restart-When-Idle` header stops the server also sending a message. Any failure must serve the page unchanged.
+- Agent Access depends on the keyed service `RestartWhenIdle.Original`, `GET /RestartWhenIdle` and the `HoldRestarts` setting. Don't rename or change them without updating it.
+
 ## Testing
 
 - `jellyfin/jellyfin:latest` in Docker with the DLL in `/config/plugins/RestartWhenIdle_<v>/`, and Playwright with two signed-in browsers: one playing a video, one pressing Restart on the Dashboard.
-- Check: held while playing or paused, restarts about 60 s after the stream ends, set time, both warnings, cancel, Restart now, setting off, and an immediate restart when idle.
+- Check: held while playing or paused, restarts about 60 s after the stream ends, set time, both warnings, cancel, Restart anyway (popup and page), setting off, and an immediate restart when idle.
 
 ## Test builds and releases
 

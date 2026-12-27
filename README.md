@@ -5,7 +5,7 @@ Keeps a restart from cutting off people who are watching. When you press **Resta
 - **Works with Jellyfin's own Restart button**, and with anything else that asks Jellyfin to restart, such as another plugin or the API.
 - **Shows who you're waiting for:** Dashboard → Restart When Idle lists each active stream.
 - **Set a time:** restart at a time you choose even if someone is still streaming. They get a message on screen 5 minutes and 1 minute before.
-- **Restart now or cancel** at any point.
+- **Restart anyway or cancel** at any point. Pressing Restart in the web client opens a popup that lists who is still watching, with both choices.
 
 Requires **Jellyfin 12**. No other plugins are needed.
 
@@ -15,7 +15,7 @@ From a stock Jellyfin 12.4 web client with no custom CSS.
 
 Pressing Restart while someone is watching:
 
-![Dashboard message: Waiting for 1 stream to end](docs/screenshots/restart-button.png)
+![Popup listing the active stream, with Wait for them, Restart anyway and Don't restart](docs/screenshots/restart-button.png)
 
 The plugin's page, with a restart time set:
 
@@ -44,6 +44,7 @@ Only restarts asked for inside Jellyfin wait. These still happen straight away:
 - A waiting restart is forgotten if Jellyfin restarts for another reason.
 - Messages only show in apps that support them, and some show them for just a few seconds.
 - To go back to Jellyfin's normal behaviour, untick **Make Jellyfin's own Restart button wait too** on the plugin's page.
+- The popup is a small script added to the web client's page as it is served; no files are changed. Apps other than the web client get a short message instead.
 
 ## Security
 
