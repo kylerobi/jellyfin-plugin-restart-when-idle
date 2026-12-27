@@ -89,7 +89,7 @@ public sealed class RestartQueue(
             _warned.Clear();
         }
 
-        logger.LogInformation("Restart held until nobody is streaming, set time: {RestartAt}", restartAt?.ToString("u", CultureInfo.InvariantCulture) ?? "no set time");
+        logger.LogInformation("Restart held until nobody is streaming; latest restart time: {RestartAt}", restartAt?.ToString("u", CultureInfo.InvariantCulture) ?? "none");
     }
 
     public void Cancel()
