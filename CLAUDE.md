@@ -1,0 +1,23 @@
+# Working on this repository
+
+Jellyfin plugin (C#, `Jellyfin.Plugin.RestartWhenIdle/`) that makes restarts wait until nobody is streaming. Targets **Jellyfin 12 / .NET 10 only**. See README.md.
+
+## How it works
+
+- `HeldSystemManager.Wrap` replaces Jellyfin's `ISystemManager` registration with a wrapper and keeps the original under a key. Everything that restarts Jellyfin through that service is held. It relies on Jellyfin registering its services before plugins register theirs; if the original isn't found, restarts are left alone.
+- `RestartQueue` checks sessions every 5 seconds. Decisions are made under its lock, so a cancel can't race a restart.
+- Session, device and item names come from users: the page only sets them with `textContent`.
+
+## Testing
+
+- `jellyfin/jellyfin:latest` in Docker with the DLL in `/config/plugins/RestartWhenIdle_<v>/`, and Playwright with two signed-in browsers: one playing a video, one pressing Restart on the Dashboard.
+- Check: held while playing or paused, restarts about 60 s after the stream ends, set time, both warnings, cancel, Restart now, setting off, and an immediate restart when idle.
+
+## Test builds and releases
+
+- Test builds go through the KyleRobi Beta catalog: ask the maintainer, then push the commit to `beta`. Open a PR only after they confirm it works. Builds are numbered `<latest release>.<100 + commit count>` (`0.1.0.<n>` before the first release).
+- Releases happen after the PR is merged, from the latest `main`, only after asking the maintainer and getting a yes each time:
+  `gh api -X POST repos/kylerobi/jellyfin-plugin-restart-when-idle/actions/workflows/build.yml/dispatches -f ref=main -f 'inputs[release_version]=X.Y.Z' -f 'inputs[changelog]=What changed, for people updating'`
+- After any beta or release, refresh the catalog: `gh api -X POST repos/kylerobi/jellyfin-plugin-repo/actions/workflows/update-catalog.yml/dispatches -f ref=main`.
+- Never delete or recreate a release after the workflow ran, and never edit `manifest.json` by hand except to remove a broken entry or reword a changelog. A release's version can't be reused.
+- Changelogs are for users, in plain words (`Changelog:` lines in commit messages; `Changelog: none` to skip).

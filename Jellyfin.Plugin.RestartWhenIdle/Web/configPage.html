@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Restart When Idle</title>
+</head>
+<body>
+<div id="rwiPage" data-role="page" class="page type-interior pluginConfigurationPage">
+    <div data-role="content">
+        <div class="content-primary">
+            <div class="verticalSection">
+                <h2 class="sectionTitle">Restart When Idle</h2>
+                <p>Restarts Jellyfin once nobody has been streaming for a minute, so no one's video is cut off. Paused videos count as streaming.</p>
+                <p id="rwiState" role="status" style="font-weight:600;"></p>
+                <div id="rwiStreams" class="paperList" style="margin-bottom:1.5em;"></div>
+
+                <div class="checkboxContainer checkboxContainer-withDescription">
+                    <label class="emby-checkbox-label">
+                        <input is="emby-checkbox" type="checkbox" id="rwiHold" />
+                        <span>Make Jellyfin's own Restart button wait too</span>
+                    </label>
+                    <div class="fieldDescription checkboxFieldDescription">Covers every restart asked for inside Jellyfin. Restarting the container, the service or the whole machine still happens straight away.</div>
+                </div>
+
+                <div id="rwiOptions">
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label class="emby-checkbox-label">
+                            <input is="emby-checkbox" type="checkbox" id="rwiUseTime" />
+                            <span>Restart at a set time even if someone is still streaming</span>
+                        </label>
+                        <div class="fieldDescription checkboxFieldDescription">Anyone still streaming gets a message on screen 5 minutes and 1 minute before, on apps that can show messages. Their video may stop at the restart.</div>
+                    </div>
+                    <div class="inputContainer" id="rwiTimeBox" style="display:none;">
+                        <input is="emby-input" type="time" id="rwiTime" label="Restart at:" />
+                        <div class="fieldDescription">The next time the clock reaches this time, in this browser's time zone.</div>
+                    </div>
+                </div>
+
+                <button is="emby-button" type="button" id="rwiStart" class="raised button-submit block"><span>Restart when idle</span></button>
+                <button is="emby-button" type="button" id="rwiNow" class="raised block" style="display:none;"><span>Restart now</span></button>
+                <button is="emby-button" type="button" id="rwiCancel" class="raised button-cancel block" style="display:none;"><span>Cancel restart</span></button>
+            </div>
+        </div>
+    </div>
+
+    <script type="text/javascript">
+        (function () {
+            var page = document.querySelector('#rwiPage');
+            var pluginId = 'acec5daf-9f9c-442d-a8b0-b2ed75a30a9d';
+            var timer = null;
+            var wentDown = false;
+
+            function el(id) { return page.querySelector('#' + id); }
+            function show(id, visible) { el(id).style.display = visible ? '' : 'none'; }
+
+            function call(method, query, path) {
+                return ApiClient.ajax({
+                    type: method,
+                    url: ApiClient.getUrl('RestartWhenIdle' + (path || ''), query || {}),
+                    dataType: 'json'
+                });
+            }
+
+            function render(status) {
+                var count = status.Streams.length;
+                var watching = count === 1 ? '1 stream' : count + ' streams';
+                var text;
+                if (status.Restarting) {
+                    wentDown = true;
+                    text = 'Jellyfin is restarting…';
+                } else if (status.Pending) {
+                    text = count ? 'Waiting for ' + watching + ' to end.' : 'Nobody is streaming. Restarting within about a minute.';
+                    if (status.RestartAt) {
+                        text += ' Restarts at ' + new Date(status.RestartAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + ' at the latest.';
+                    }
+                } else {
+                    text = (wentDown ? 'Jellyfin has restarted. ' : '') + (count ? watching + ' active now.' : 'Nobody is streaming now.');
+                }
+
+                el('rwiState').textContent = text;
+
+                // Names come from users and their apps, so they are only ever set as text.
+                var list = el('rwiStreams');
+                list.textContent = '';
+                status.Streams.forEach(function (stream) {
+                    var item = document.createElement('div');
+                    item.className = 'listItem';
+                    var body = document.createElement('div');
+                    body.className = 'listItemBody two-line';
+                    var title = document.createElement('div');
+                    title.className = 'listItemBodyText';
+                    title.textContent = stream.User + ' - ' + stream.Device;
+                    var playing = document.createElement('div');
+                    playing.className = 'listItemBodyText secondary';
+                    playing.textContent = (stream.Paused ? 'Paused: ' : 'Playing: ') + stream.Item;
+                    body.appendChild(title);
+                    body.appendChild(playing);
+                    item.appendChild(body);
+                    list.appendChild(item);
+                });
+
+                show('rwiOptions', !status.Restarting);
+                show('rwiStart', !status.Restarting);
+                el('rwiStart').querySelector('span').textContent = status.Pending ? 'Update restart time' : 'Restart when idle';
+                show('rwiNow', status.Pending);
+                show('rwiCancel', status.Pending);
+            }
+
+            function refresh() {
+                return call('GET').then(render, function () {
+                    wentDown = true;
+                    el('rwiState').textContent = "Jellyfin isn't answering. It may be restarting…";
+                });
+            }
+
+            function act(method, query, path) {
+                call(method, query, path).then(render, function () {
+                    Dashboard.alert("That didn't work. Check that Jellyfin is running and try again.");
+                });
+            }
+
+            el('rwiUseTime').addEventListener('change', function () {
+                show('rwiTimeBox', this.checked);
+            });
+
+            el('rwiStart').addEventListener('click', function () {
+                var query = {};
+                if (el('rwiUseTime').checked) {
+                    var parts = el('rwiTime').value.split(':');
+                    if (parts.length < 2) {
+                        Dashboard.alert('Choose a time first.');
+                        return;
+                    }
+
+                    var at = new Date();
+                    at.setHours(Number(parts[0]), Number(parts[1]), 0, 0);
+                    if (at <= new Date()) {
+                        at.setDate(at.getDate() + 1);
+                    }
+
+                    query.restartAt = at.toISOString();
+                }
+
+                wentDown = false;
+                act('POST', query);
+            });
+
+            el('rwiCancel').addEventListener('click', function () { act('DELETE'); });
+
+            el('rwiNow').addEventListener('click', function () {
+                if (confirm('Restart now? Anyone still streaming will be cut off.')) {
+                    act('POST', {}, '/Now');
+                }
+            });
+
+            el('rwiHold').addEventListener('change', function () {
+                var box = this;
+                ApiClient.getPluginConfiguration(pluginId).then(function (config) {
+                    config.HoldRestarts = box.checked;
+                    return ApiClient.updatePluginConfiguration(pluginId, config);
+                }).then(function () { Dashboard.hideLoadingMsg(); }, function () {
+                    box.checked = !box.checked;
+                    Dashboard.alert("That wasn't saved. Try again.");
+                });
+            });
+
+            page.addEventListener('pageshow', function () {
+                ApiClient.getPluginConfiguration(pluginId).then(function (config) { el('rwiHold').checked = config.HoldRestarts; });
+                clearInterval(timer);
+                refresh();
+                timer = setInterval(function () {
+                    if (!document.body.contains(page)) {
+                        clearInterval(timer);
+                        return;
+                    }
+
+                    refresh();
+                }, 5000);
+            });
+            page.addEventListener('pagehide', function () { clearInterval(timer); });
+        })();
+    </script>
+</div>
+</body>
+</html>

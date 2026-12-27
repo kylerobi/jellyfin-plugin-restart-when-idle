@@ -1,0 +1,11 @@
+[
+  {
+    "guid": "acec5daf-9f9c-442d-a8b0-b2ed75a30a9d",
+    "name": "Restart When Idle",
+    "description": "Keeps a restart from cutting off people who are watching. When you press Restart in the Dashboard, Jellyfin waits until nobody has been streaming for a minute and then restarts. A Dashboard page shows who is still streaming, and lets you set a time to restart anyway (viewers get a message on screen 5 minutes and 1 minute before), restart now or cancel.",
+    "overview": "Makes Jellyfin's Restart button wait until nobody is streaming.",
+    "owner": "kylerobi",
+    "category": "General",
+    "versions": []
+  }
+]

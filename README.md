@@ -1,0 +1,58 @@
+# Restart When Idle for Jellyfin
+
+Keeps a restart from cutting off people who are watching. When you press **Restart** in the Dashboard, Jellyfin waits until nobody has been streaming for a minute, then restarts.
+
+- **Works with Jellyfin's own Restart button**, and with anything else that asks Jellyfin to restart, such as another plugin or the API.
+- **Shows who you're waiting for:** Dashboard → Restart When Idle lists each active stream.
+- **Set a time:** restart at a time you choose even if someone is still streaming. They get a message on screen 5 minutes and 1 minute before.
+- **Restart now or cancel** at any point.
+
+Requires **Jellyfin 12**. No other plugins are needed.
+
+## Screenshots
+
+From a stock Jellyfin 12.4 web client with no custom CSS.
+
+Pressing Restart while someone is watching:
+
+![Dashboard message: Waiting for 1 stream to end](docs/screenshots/restart-button.png)
+
+The plugin's page, with a restart time set:
+
+![Restart When Idle page](docs/screenshots/page.png)
+
+## Install
+
+1. In Jellyfin, open **Dashboard → Plugins → Repositories** and add:
+   - Name: `KyleRobi Beta`
+   - URL: `https://raw.githubusercontent.com/kylerobi/jellyfin-plugin-repo/main/manifest-beta.json`
+2. Install **Restart When Idle** from the catalog and restart Jellyfin. That first restart doesn't wait, because the plugin isn't running yet.
+
+## What it can't hold back
+
+Only restarts asked for inside Jellyfin wait. These still happen straight away:
+
+- restarting or updating the container (`docker restart`, `docker compose up`), or the system service
+- restarting the machine
+- **Shutdown** in the Dashboard
+- restoring a Jellyfin backup
+
+## How it works
+
+- A stream is any session that is playing something, including music and paused videos. A video left paused holds the restart until it's stopped, or until the time you set.
+- The one-minute wait covers the gap between two episodes. If nobody has streamed for the last minute, Restart happens within a few seconds.
+- A waiting restart is forgotten if Jellyfin restarts for another reason.
+- Messages only show in apps that support them, and some show them for just a few seconds.
+- To go back to Jellyfin's normal behaviour, untick **Make Jellyfin's own Restart button wait too** on the plugin's page.
+
+## Security
+
+The plugin's page and endpoints need an administrator. It makes no requests to other servers.
+
+## Building
+
+```sh
+./build.sh            # with Docker
+# or, with the .NET 10 SDK:
+dotnet publish Jellyfin.Plugin.RestartWhenIdle/Jellyfin.Plugin.RestartWhenIdle.csproj -c Release -o dist
+```
