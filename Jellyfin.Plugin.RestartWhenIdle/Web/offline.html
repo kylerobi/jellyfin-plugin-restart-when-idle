@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101010">
+<title></title>
+<style>
+html, body { height: 100%; margin: 0; }
+body { display: flex; align-items: center; justify-content: center; box-sizing: border-box; padding: 1.5em; background: #101010; color: #fff; font-family: "Noto Sans", system-ui, sans-serif; text-align: center; }
+main { max-width: 28em; }
+h1 { margin: 1em 0 .5em; font-size: 1.5em; overflow-wrap: anywhere; }
+p { margin: 0; line-height: 1.5; color: #c8c8c8; }
+.spin { width: 3em; height: 3em; margin: 0 auto; border: .3em solid #3a3a3a; border-top-color: #fff; border-radius: 50%; box-sizing: border-box; animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { .spin { animation-duration: 4s; } }
+</style>
+</head>
+<body>
+<main role="status"><div class="spin"></div><h1></h1><p></p></main>
+<script>
+/*PROBE*/
+(function () {
+    var config = /*STATE*/null;
+    var ups = 0;
+
+    function say(state) {
+        var title = state === 'unreachable' ? "Can't reach " + config.name + ' right now' : config.name + ' is restarting';
+        document.title = title;
+        document.querySelector('h1').textContent = title;
+        document.querySelector('p').textContent = state === 'unreachable'
+            ? "It may be restarting. This page opens by itself as soon as it's back."
+            : "It's usually back within a minute. This page opens by itself when it's ready.";
+    }
+
+    function check() {
+        rwiProbe(config.base).then(function (state) {
+            ups = state === 'up' ? ups + 1 : 0;
+            if (ups >= 2) {
+                // Spread people out a little, so they don't all load the site in the same moment.
+                setTimeout(function () { location.reload(); }, Math.random() * 1500);
+                return;
+            }
+
+            if (state !== 'up') { say(state); }
+            setTimeout(check, 1500);
+        });
+    }
+
+    say(config.state);
+    check();
+})();
+</script>
+</body>
+</html>

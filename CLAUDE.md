@@ -9,12 +9,13 @@ Jellyfin plugin (C#, `Jellyfin.Plugin.RestartWhenIdle/`) that makes restarts wai
 - Session, device and item names come from users: the page only sets them with `textContent`.
 
 - `WebHook` adds `client.js` to the web client's page. The script watches for `POST /System/Restart` (XMLHttpRequest and fetch) and shows the popup; its `X-Restart-When-Idle` header stops the server also sending a message. Any failure must serve the page unchanged.
+- The notice: `client.js` watches Jellyfin's live connection and failed requests, then `probe.js` (shared with `offline.html`) decides between restarting, unreachable and back. `sw.js` shows `offline.html` when a page load fails. It's appended to the web client's own `/web/serviceworker.js`, and also served at `/RestartWhenIdle/sw.js` for the front address, because `/web/` already has a worker. Test it through a proxy that answers 502 as well as directly.
 - Agent Access depends on the keyed service `RestartWhenIdle.Original`, `GET /RestartWhenIdle` and the `HoldRestarts` setting. Don't rename or change them without updating it.
 
 ## Testing
 
 - `jellyfin/jellyfin:latest` in Docker with the DLL in `/config/plugins/RestartWhenIdle_<v>/`, and Playwright with two signed-in browsers: one playing a video, one pressing Restart on the Dashboard.
-- Check: held while playing or paused, restarts about 60 s after the stream ends, set time, both warnings, cancel, Restart anyway (popup and page), setting off, and an immediate restart when idle.
+- Check: held while playing or paused, restarts about 60 s after the stream ends, set time, both warnings, cancel, Restart anyway (popup and page), setting off, the notice (idle page, playing video, typed text, site opened mid-restart, own connection lost), and an immediate restart when idle.
 
 ## Test builds and releases
 

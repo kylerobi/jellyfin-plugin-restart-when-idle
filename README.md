@@ -6,6 +6,7 @@ Keeps a restart from cutting off people who are watching. When you press **Resta
 - **Shows who you're waiting for:** Dashboard → Restart When Idle lists each active stream.
 - **Set a time:** restart at a time you choose even if someone is still streaming. They get a message on screen 5 minutes and 1 minute before.
 - **Restart anyway or cancel** at any point. Pressing Restart in the web client opens a popup that lists who is still watching, with both choices.
+- **Tells people on the website** that the server is restarting, and refreshes the page once it's fully back. A playing video isn't covered or refreshed.
 
 Requires **Jellyfin 12**. No other plugins are needed.
 
@@ -20,6 +21,10 @@ Pressing Restart while someone is watching:
 The plugin's page, with a restart time set:
 
 ![Restart When Idle page](docs/screenshots/page.png)
+
+The notice people see on the website during a restart:
+
+![Notice: Jellyfin is restarting](docs/screenshots/restarting.png)
 
 ## Install
 
@@ -45,6 +50,14 @@ Only restarts asked for inside Jellyfin wait. These still happen straight away:
 - Messages only show in apps that support them, and some show them for just a few seconds.
 - To go back to Jellyfin's normal behaviour, untick **Make Jellyfin's own Restart button wait too** on the plugin's page.
 - The popup is a small script added to the web client's page as it is served; no files are changed. Apps other than the web client get a short message instead.
+
+## The restarting notice
+
+- **Site already open:** a notice appears over the page. Once Jellyfin is ready, the page refreshes. If a video is playing or a text box has something typed in it, the page isn't refreshed; a small bar offers a Refresh button instead.
+- **Site opened during the restart:** a waiting page shows and opens the site when it's ready. This needs HTTPS, and only works in browsers that have opened the site before with the plugin installed. A first-time visitor sees whatever your reverse proxy shows.
+- It works for container restarts too, because the browser notices that the server has gone.
+- It covers the web client. Apps with their own interface (TV apps, Swiftfin, Infuse) don't show it.
+- To turn it off, untick **Tell people on the website when Jellyfin is restarting**. Browsers pick that up the next time they load the site.
 
 ## Security
 

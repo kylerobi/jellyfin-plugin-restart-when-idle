@@ -21,6 +21,14 @@
                     <div class="fieldDescription checkboxFieldDescription">Covers every restart asked for inside Jellyfin. Restarting the container, the service or the whole machine still happens straight away.</div>
                 </div>
 
+                <div class="checkboxContainer checkboxContainer-withDescription">
+                    <label class="emby-checkbox-label">
+                        <input is="emby-checkbox" type="checkbox" id="rwiTell" />
+                        <span>Tell people on the website when Jellyfin is restarting</span>
+                    </label>
+                    <div class="fieldDescription checkboxFieldDescription">Shows a notice and refreshes the page once Jellyfin is back. Also covers container restarts. Browsers pick up a change here the next time they load the site.</div>
+                </div>
+
                 <div id="rwiOptions">
                     <div class="checkboxContainer checkboxContainer-withDescription">
                         <label class="emby-checkbox-label">
@@ -155,19 +163,21 @@
                 }
             });
 
-            el('rwiHold').addEventListener('change', function () {
-                var box = this;
+            function saveBox(box, name) {
                 ApiClient.getPluginConfiguration(pluginId).then(function (config) {
-                    config.HoldRestarts = box.checked;
+                    config[name] = box.checked;
                     return ApiClient.updatePluginConfiguration(pluginId, config);
                 }).then(function () { Dashboard.hideLoadingMsg(); }, function () {
                     box.checked = !box.checked;
                     Dashboard.alert("That wasn't saved. Try again.");
                 });
-            });
+            }
+
+            el('rwiHold').addEventListener('change', function () { saveBox(this, 'HoldRestarts'); });
+            el('rwiTell').addEventListener('change', function () { saveBox(this, 'ShowRestartNotice'); });
 
             page.addEventListener('pageshow', function () {
-                ApiClient.getPluginConfiguration(pluginId).then(function (config) { el('rwiHold').checked = config.HoldRestarts; });
+                ApiClient.getPluginConfiguration(pluginId).then(function (config) { el('rwiHold').checked = config.HoldRestarts; el('rwiTell').checked = config.ShowRestartNotice; });
                 clearInterval(timer);
                 refresh();
                 timer = setInterval(function () {
