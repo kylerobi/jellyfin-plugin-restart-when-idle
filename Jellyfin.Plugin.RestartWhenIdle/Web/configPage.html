@@ -101,45 +101,75 @@
     });
 })();
 </script>
+            <style>
+                #rwiPage .rwiCard { max-width: 46em; box-sizing: border-box; padding: 1.2em 1.4em; margin: 0 0 2em; border-radius: .8em; background: rgba(128, 128, 128, .12); }
+                #rwiPage #rwiState { margin: 0; font-size: 1.15em; font-weight: 600; }
+                #rwiPage .rwiStream { margin-top: .6em; overflow-wrap: anywhere; }
+                #rwiPage .rwiAt { display: flex; flex-wrap: wrap; align-items: center; gap: .2em 1em; min-height: 3.2em; margin-top: .8em; }
+                #rwiPage .rwiAt label, #rwiPage .rwiSetting label { width: auto; margin: 0; }
+                #rwiPage .rwiAt #rwiTime { width: 9em; margin: 0; }
+                #rwiPage .rwiSetting .rwiAt { margin-top: 0; }
+                #rwiPage .rwiMinutes { display: flex; align-items: center; }
+                #rwiPage #rwiIdle { width: 6em; margin: 0 .6em 0 0; }
+                #rwiPage .rwiHint { opacity: .75; font-size: .92em; line-height: 1.45; }
+                #rwiPage .rwiButtons { display: flex; flex-wrap: wrap; gap: .7em; margin-top: 1em; }
+                #rwiPage .rwiButtons button { margin: 0; }
+                #rwiPage .rwiSetting { max-width: 46em; margin: 0 0 1.3em; }
+                #rwiPage .rwiSetting label.emby-checkbox-label + .rwiHint { padding-left: 2.6em; margin-top: .15em; }
+            </style>
             <div class="verticalSection">
                 <h2 class="sectionTitle">Restart When Idle</h2>
-                <p>Restarts Jellyfin once nobody has been streaming for a minute, so no one's video is cut off. Paused videos count as streaming.</p>
-                <p id="rwiState" role="status" style="font-weight:600;"></p>
-                <div id="rwiStreams" class="paperList" style="margin-bottom:1.5em;"></div>
 
-                <div class="checkboxContainer checkboxContainer-withDescription">
+                <div class="rwiCard">
+                    <p id="rwiState" role="status"></p>
+                    <div id="rwiStreams"></div>
+                    <div id="rwiOptions">
+                        <div class="rwiAt">
+                            <label class="emby-checkbox-label">
+                                <input is="emby-checkbox" type="checkbox" id="rwiUseTime" />
+                                <span>Don't wait longer than a set time</span>
+                            </label>
+                            <input is="emby-input" type="time" id="rwiTime" aria-label="Restart no later than" style="display:none;" />
+                        </div>
+                        <div class="rwiHint" id="rwiTimeHint" style="display:none;">Anyone still watching then is warned 5 minutes and 1 minute before.</div>
+                    </div>
+                    <div class="rwiButtons">
+                        <button is="emby-button" type="button" id="rwiStart" class="raised button-submit"><span>Restart when idle</span></button>
+                        <button is="emby-button" type="button" id="rwiNow" class="raised"><span>Restart anyway</span></button>
+                        <button is="emby-button" type="button" id="rwiCancel" class="raised button-cancel" style="display:none;"><span>Cancel restart</span></button>
+                    </div>
+                </div>
+
+                <h2 class="sectionTitle">Settings</h2>
+                <p class="rwiHint">Changes are saved as you make them.</p>
+                <div class="rwiSetting">
                     <label class="emby-checkbox-label">
                         <input is="emby-checkbox" type="checkbox" id="rwiHold" />
-                        <span>Make Jellyfin's own Restart button wait too</span>
+                        <span>Wait for streams to end</span>
                     </label>
-                    <div class="fieldDescription checkboxFieldDescription">Covers every restart asked for inside Jellyfin. Restarting the container, the service or the whole machine still happens straight away.</div>
+                    <div class="rwiHint">Holds Jellyfin's Restart button, and other plugins' restarts, while anyone is streaming.</div>
                 </div>
-
-                <div class="checkboxContainer checkboxContainer-withDescription">
+                <div class="rwiSetting">
+                    <div class="rwiAt">
+                        <label for="rwiIdle">Restart after nobody has streamed for</label>
+                        <span class="rwiMinutes"><input is="emby-input" type="number" id="rwiIdle" min="1" max="1440" step="1" required /> minutes</span>
+                    </div>
+                    <div class="rwiHint">Leave at least a minute or two, so the gap between two episodes doesn't count.</div>
+                </div>
+                <div class="rwiSetting">
+                    <label class="emby-checkbox-label">
+                        <input is="emby-checkbox" type="checkbox" id="rwiUpdate" />
+                        <span>Install plugin updates before restarting</span>
+                    </label>
+                    <div class="rwiHint">If an update fails or takes more than 5 minutes, Jellyfin restarts without it.</div>
+                </div>
+                <div class="rwiSetting">
                     <label class="emby-checkbox-label">
                         <input is="emby-checkbox" type="checkbox" id="rwiTell" />
-                        <span>Tell people on the website when Jellyfin is restarting</span>
+                        <span>Show a restarting notice on the website</span>
                     </label>
-                    <div class="fieldDescription checkboxFieldDescription">Shows a notice and refreshes the page once Jellyfin is back. Also covers container restarts. Browsers pick up a change here the next time they load the site.</div>
+                    <div class="rwiHint">The page refreshes by itself once Jellyfin is back.</div>
                 </div>
-
-                <div id="rwiOptions">
-                    <div class="checkboxContainer checkboxContainer-withDescription">
-                        <label class="emby-checkbox-label">
-                            <input is="emby-checkbox" type="checkbox" id="rwiUseTime" />
-                            <span>Restart at a set time even if someone is still streaming</span>
-                        </label>
-                        <div class="fieldDescription checkboxFieldDescription">Anyone still streaming gets a message on screen 5 minutes and 1 minute before, on apps that can show messages. Their video may stop at the restart.</div>
-                    </div>
-                    <div class="inputContainer" id="rwiTimeBox" style="display:none;">
-                        <input is="emby-input" type="time" id="rwiTime" label="Restart at:" />
-                        <div class="fieldDescription">The next time the clock reaches this time, in this browser's time zone.</div>
-                    </div>
-                </div>
-
-                <button is="emby-button" type="button" id="rwiStart" class="raised button-submit block"><span>Restart when idle</span></button>
-                <button is="emby-button" type="button" id="rwiNow" class="raised block"><span>Restart anyway</span></button>
-                <button is="emby-button" type="button" id="rwiCancel" class="raised button-cancel block" style="display:none;"><span>Cancel restart</span></button>
             </div>
         </div>
     </div>
@@ -170,13 +200,15 @@
                 if (status.Restarting) {
                     wentDown = true;
                     text = 'Jellyfin is restarting…';
+                } else if (status.Pending && status.Updating) {
+                    text = 'Installing plugin updates before the restart.';
                 } else if (status.Pending) {
-                    text = count ? 'Waiting for ' + watching + ' to end.' : 'Nobody is streaming. Restarting within about a minute.';
+                    text = count ? 'Waiting for ' + watching + ' to end.' : 'Nobody is streaming. Restarting ' + (status.RestartsIn > 60 ? 'in about ' + Math.ceil(status.RestartsIn / 60) + ' minutes.' : 'within about a minute.');
                     if (status.RestartAt) {
                         text += ' Restarts at ' + new Date(status.RestartAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + ' at the latest.';
                     }
                 } else {
-                    text = (wentDown ? 'Jellyfin has restarted. ' : '') + (count ? watching + ' active now.' : 'Nobody is streaming now.');
+                    text = (wentDown ? 'Jellyfin has restarted. ' : '') + (count ? watching + ' active now.' : 'Nobody is streaming.');
                 }
 
                 el('rwiState').textContent = text;
@@ -186,24 +218,14 @@
                 list.textContent = '';
                 status.Streams.forEach(function (stream) {
                     var item = document.createElement('div');
-                    item.className = 'listItem';
-                    var body = document.createElement('div');
-                    body.className = 'listItemBody two-line';
-                    var title = document.createElement('div');
-                    title.className = 'listItemBodyText';
-                    title.textContent = stream.User + ' - ' + stream.Device;
-                    var playing = document.createElement('div');
-                    playing.className = 'listItemBodyText secondary';
-                    playing.textContent = (stream.Paused ? 'Paused: ' : 'Playing: ') + stream.Item;
-                    body.appendChild(title);
-                    body.appendChild(playing);
-                    item.appendChild(body);
+                    item.className = 'rwiStream';
+                    item.textContent = stream.User + ' on ' + stream.Device + ': ' + stream.Item + (stream.Paused ? ' (paused)' : '');
                     list.appendChild(item);
                 });
 
                 show('rwiOptions', !status.Restarting);
-                show('rwiStart', !status.Restarting);
-                el('rwiStart').querySelector('span').textContent = status.Pending ? 'Update restart time' : 'Restart when idle';
+                show('rwiStart', !status.Restarting && (!status.Pending || !!status.RestartAt || el('rwiUseTime').checked));
+                el('rwiStart').querySelector('span').textContent = !status.Pending ? 'Restart when idle' : status.RestartAt ? 'Change time' : 'Set time';
                 show('rwiNow', !status.Restarting);
                 el('rwiNow').querySelector('span').textContent = count ? 'Restart anyway' : 'Restart now';
                 streaming = count;
@@ -224,7 +246,9 @@
             }
 
             el('rwiUseTime').addEventListener('change', function () {
-                show('rwiTimeBox', this.checked);
+                show('rwiTime', this.checked);
+                show('rwiTimeHint', this.checked);
+                refresh();
             });
 
             el('rwiStart').addEventListener('click', function () {
@@ -257,21 +281,59 @@
                 }
             });
 
-            function saveBox(box, name) {
-                ApiClient.getPluginConfiguration(pluginId).then(function (config) {
-                    config[name] = box.checked;
+            // One at a time: each save sends all settings, so two at once would undo each other.
+            var saving = Promise.resolve();
+
+            function save(name, value, undo) {
+                saving = saving.then(function () {
+                    return ApiClient.getPluginConfiguration(pluginId);
+                }).then(function (config) {
+                    config[name] = value;
                     return ApiClient.updatePluginConfiguration(pluginId, config);
-                }).then(function () { Dashboard.hideLoadingMsg(); }, function () {
-                    box.checked = !box.checked;
+                }).then(function (result) { Dashboard.processPluginConfigurationUpdateResult(result); }, function () {
+                    undo();
                     Dashboard.alert("That wasn't saved. Try again.");
                 });
             }
 
+            function saveBox(box, name) {
+                var value = box.checked;
+                save(name, value, function () { box.checked = !value; });
+            }
+
+            var idleMinutes = 1;
+            var typing = null;
+
+            // Also saves shortly after typing stops, so leaving the page without clicking elsewhere keeps the number.
+            el('rwiIdle').addEventListener('input', function () {
+                clearTimeout(typing);
+                typing = setTimeout(function () { if (el('rwiIdle').checkValidity()) { saveIdle(); } }, 1000);
+            });
+            el('rwiIdle').addEventListener('change', saveIdle);
+
+            function saveIdle() {
+                clearTimeout(typing);
+                var box = el('rwiIdle');
+                var value = Number(box.value);
+                if (!box.checkValidity()) {
+                    box.value = idleMinutes;
+                    Dashboard.alert('Choose a whole number of minutes from 1 to 1440 (24 hours).');
+                    return;
+                }
+
+                if (value === idleMinutes) { return; }
+
+                var before = idleMinutes;
+                idleMinutes = value;
+                save('IdleMinutes', value, function () { box.value = idleMinutes = before; });
+            }
+
             el('rwiHold').addEventListener('change', function () { saveBox(this, 'HoldRestarts'); });
+            el('rwiUpdate').addEventListener('change', function () { saveBox(this, 'UpdateBeforeRestart'); });
             el('rwiTell').addEventListener('change', function () { saveBox(this, 'ShowRestartNotice'); });
 
             page.addEventListener('pageshow', function () {
-                ApiClient.getPluginConfiguration(pluginId).then(function (config) { el('rwiHold').checked = config.HoldRestarts; el('rwiTell').checked = config.ShowRestartNotice; });
+                ApiClient.getPluginConfiguration(pluginId).then(function (config) { el('rwiHold').checked = config.HoldRestarts; el('rwiTell').checked = config.ShowRestartNotice; el('rwiUpdate').checked = config.UpdateBeforeRestart; el('rwiIdle').value = idleMinutes = config.IdleMinutes; });
                 clearInterval(timer);
                 refresh();
                 timer = setInterval(function () {

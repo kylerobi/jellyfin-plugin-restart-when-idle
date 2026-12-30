@@ -6,6 +6,8 @@ Jellyfin plugin (C#, `Jellyfin.Plugin.RestartWhenIdle/`) that makes restarts wai
 
 - `HeldSystemManager.Wrap` replaces Jellyfin's `ISystemManager` registration with a wrapper and keeps the original under a key. Everything that restarts Jellyfin through that service is held. It relies on Jellyfin registering its services before plugins register theirs; if the original isn't found, restarts are left alone.
 - `RestartQueue` checks sessions every 5 seconds. Decisions are made under its lock, so a cancel can't race a restart.
+- `IdleMinutes` (default 1) is how long nobody must have streamed. After a start with no streams yet, `IdleAt` only waits a minute, so a long setting doesn't hold every restart after a start.
+- `UpdateThenRestart` runs Jellyfin's `PluginUpdates` scheduled task before a restart (`UpdateBeforeRestart`, on by default). The restart must always go ahead: errors and a 5 minute limit only log. Without Restart anyway, streams are checked again after the updates. To test: a plugin only updates if its `meta.json` has `autoUpdate: true`, and Jellyfin also runs the task at startup, so add the test repository a few seconds later.
 - Session, device and item names come from users: the page only sets them with `textContent`.
 
 - `WebHook` adds `client.js` to the web client's page. The script watches for `POST /System/Restart` (XMLHttpRequest and fetch) and shows the popup; its `X-Restart-When-Idle` header stops the server also sending a message. Any failure must serve the page unchanged.

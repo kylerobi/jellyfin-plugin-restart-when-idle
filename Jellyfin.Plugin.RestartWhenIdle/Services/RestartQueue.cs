@@ -2,6 +2,7 @@ using System.Globalization;
 using MediaBrowser.Controller;
 using MediaBrowser.Controller.Session;
 using MediaBrowser.Model.Session;
+using MediaBrowser.Model.Tasks;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -10,45 +11,63 @@ using Microsoft.Extensions.Logging;
 namespace Jellyfin.Plugin.RestartWhenIdle.Services;
 
 /// <summary>
-/// Holds a restart until nobody has been streaming for a minute, or until a set time.
+/// Holds a restart until nobody has been streaming for a while (a minute, unless set otherwise), or until a set time.
+/// Plugin updates are installed first if that's turned on, so one restart covers them.
 /// A held restart is kept in memory only, so any restart clears it.
 /// </summary>
 public sealed class RestartQueue(
     ISessionManager sessions,
     IServiceScopeFactory scopes,
+    ITaskManager tasks,
     IHttpContextAccessor httpContext,
     ILogger<RestartQueue> logger) : BackgroundService
 {
     private static readonly TimeSpan CheckEvery = TimeSpan.FromSeconds(5);
 
-    // Between two episodes a client reports nothing playing for a moment, so one empty check isn't enough.
-    private static readonly TimeSpan IdleFor = TimeSpan.FromSeconds(60);
+    // After a start, clients that were streaming need a moment to report again.
+    private static readonly TimeSpan SettleAfterStart = TimeSpan.FromMinutes(1);
     private static readonly TimeSpan WarnBefore = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan LastWarning = TimeSpan.FromMinutes(1);
+
+    private const string UpdateTask = "PluginUpdates";
+
+    // Updates that take longer than this are given up, so a slow download can't block the restart.
+    private static readonly TimeSpan UpdateLimit = TimeSpan.FromMinutes(5);
 
     private readonly Lock _lock = new();
     private readonly HashSet<string> _warned = new(StringComparer.Ordinal);
 
-    // After a start, clients that were streaming need a moment to report again, so begin as "just stopped".
-    private DateTime _lastStream = DateTime.UtcNow;
+    private readonly DateTime _started = DateTime.UtcNow;
+
+    private DateTime? _lastStream;   // null until someone streams after a start
     private DateTime? _restartAt;
     private bool _pending;
     private bool _restarting;
+    private bool _force;     // restart even if someone is streaming, once the updates are in
+    private bool _updating;
+    private bool _updated;   // tried for this restart, whether or not it worked
+    private CancellationToken _stopping;
 
     public RestartStatus GetStatus()
     {
         var streams = GetStreams();
         lock (_lock)
         {
+            int? restartsIn = _pending && streams.Count == 0
+                ? Math.Max(0, (int)Math.Ceiling((IdleAt() - DateTime.UtcNow).TotalSeconds))
+                : null;
             return new RestartStatus(
                 _pending,
                 _restarting,
+                _updating,
                 _restartAt,
                 streams.Select(s => new ActiveStream(
                     s.UserName ?? string.Empty,
                     s.DeviceName ?? string.Empty,
                     s.NowPlayingItem?.Name ?? string.Empty,
-                    s.PlayState?.IsPaused == true)).ToList());
+                    s.PlayState?.IsPaused == true)).ToList(),
+                IdleMinutes,
+                restartsIn);
         }
     }
 
@@ -60,10 +79,10 @@ public sealed class RestartQueue(
         var streams = GetStreams().Count;
         lock (_lock)
         {
-            if (streams == 0 && DateTime.UtcNow - _lastStream >= IdleFor)
+            if (streams == 0 && DateTime.UtcNow >= IdleAt())
             {
                 logger.LogInformation("Nobody is streaming: restarting Jellyfin");
-                Restart();
+                UpdateThenRestart();
                 return;
             }
 
@@ -106,6 +125,8 @@ public sealed class RestartQueue(
         lock (_lock)
         {
             _pending = false;
+            _force = false;
+            _updated = false;
             _restartAt = null;
             _warned.Clear();
         }
@@ -117,12 +138,14 @@ public sealed class RestartQueue(
     {
         lock (_lock)
         {
-            Restart();
+            _force = true;
+            UpdateThenRestart();
         }
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        _stopping = stoppingToken;
         using var timer = new PeriodicTimer(CheckEvery);
         try
         {
@@ -147,6 +170,14 @@ public sealed class RestartQueue(
     // Paused videos count too: a restart would break them for whoever comes back to press play.
     private List<SessionInfo> GetStreams() => sessions.Sessions.Where(s => s.NowPlayingItem is not null).ToList();
 
+    private static int IdleMinutes => Plugin.Instance?.Configuration.IdleMinutes ?? 1;
+
+    /// <summary>
+    /// When nobody has been streaming for long enough. Between two episodes a client reports nothing playing for a
+    /// moment, so this is never right away. A long wait isn't repeated after every start if nobody has streamed since.
+    /// </summary>
+    private DateTime IdleAt() => _lastStream + TimeSpan.FromMinutes(IdleMinutes) ?? _started + SettleAfterStart;
+
     private async Task CheckAsync(CancellationToken cancellationToken)
     {
         var streams = GetStreams();
@@ -162,15 +193,21 @@ public sealed class RestartQueue(
                 _lastStream = now;
             }
 
-            if (!_pending)
+            if (!_pending || _restarting)
             {
                 return;
             }
 
-            if (now - _lastStream >= IdleFor || now >= _restartAt)
+            _force |= now >= _restartAt;
+            if (_force || (streams.Count == 0 && now >= IdleAt()))
             {
-                logger.LogInformation("Restarting Jellyfin ({Count} active streams)", streams.Count);
-                Restart();
+                // While updates install this does nothing. If someone starts watching meanwhile, the restart waits for them.
+                if (!_updating)
+                {
+                    logger.LogInformation("Time to restart Jellyfin ({Count} active streams)", streams.Count);
+                }
+
+                UpdateThenRestart();
                 return;
             }
 
@@ -188,6 +225,93 @@ public sealed class RestartQueue(
 
         var text = $"The server restarts in about {minutes} {(minutes == 1 ? "minute" : "minutes")}. If your video stops, you can carry on where you left off shortly after.";
         await Task.WhenAll(toWarn.Select(s => ShowAsync(s, "Server restart", text, cancellationToken))).ConfigureAwait(false);
+    }
+
+    /// <summary>Call with the lock held.</summary>
+    private void UpdateThenRestart()
+    {
+        if (_updating)
+        {
+            _pending = true;
+        }
+        else if (_updated || Plugin.Instance?.Configuration.UpdateBeforeRestart == false)
+        {
+            Restart();
+        }
+        else
+        {
+            _pending = true;
+            _updating = true;
+            _ = Task.Run(UpdatePluginsAsync, CancellationToken.None);
+        }
+    }
+
+    /// <summary>
+    /// Runs Jellyfin's own Update Plugins task, which checks for updates and installs them.
+    /// Never throws: the restart goes ahead either way.
+    /// </summary>
+    private async Task UpdatePluginsAsync()
+    {
+        try
+        {
+            var task = tasks.ScheduledTasks.FirstOrDefault(t => t.ScheduledTask.Key == UpdateTask);
+            if (task is null)
+            {
+                logger.LogWarning("Jellyfin has no {Task} task, so it restarts without looking for plugin updates", UpdateTask);
+            }
+            else
+            {
+                await RunAsync(task).ConfigureAwait(false);
+            }
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Couldn't update plugins before the restart");
+        }
+
+        lock (_lock)
+        {
+            _updating = false;
+
+            // Cancelled meanwhile: look again next time.
+            _updated = _pending;
+            if (_force && _pending && !_stopping.IsCancellationRequested)
+            {
+                Restart();
+            }
+        }
+
+        // Otherwise the next check restarts, if there is still nobody streaming.
+    }
+
+    private async Task RunAsync(IScheduledTaskWorker task)
+    {
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(_stopping);
+        limit.CancelAfter(UpdateLimit);
+        try
+        {
+            // It may be running on its own schedule already.
+            if (task.State == TaskState.Idle)
+            {
+                logger.LogInformation("Checking for plugin updates before the restart");
+                await tasks.Execute(task, new TaskOptions()).WaitAsync(limit.Token).ConfigureAwait(false);
+            }
+
+            while (task.State != TaskState.Idle)
+            {
+                await Task.Delay(500, limit.Token).ConfigureAwait(false);
+            }
+
+            logger.LogInformation("Plugin updates before the restart: {Result}", task.LastExecutionResult?.Status);
+        }
+        catch (OperationCanceledException) when (limit.IsCancellationRequested)
+        {
+            logger.LogWarning("Plugin updates took too long, so Jellyfin restarts without the rest");
+            if (task.State == TaskState.Running)
+            {
+                tasks.Cancel(task);
+            }
+        }
     }
 
     private void Restart()
@@ -216,7 +340,7 @@ public sealed class RestartQueue(
 }
 
 /// <summary>What the plugin's page shows.</summary>
-public sealed record RestartStatus(bool Pending, bool Restarting, DateTime? RestartAt, IReadOnlyList<ActiveStream> Streams);
+public sealed record RestartStatus(bool Pending, bool Restarting, bool Updating, DateTime? RestartAt, IReadOnlyList<ActiveStream> Streams, int IdleMinutes, int? RestartsIn);
 
 /// <summary>A stream a restart would cut off.</summary>
 public sealed record ActiveStream(string User, string Device, string Item, bool Paused);
