@@ -123,6 +123,14 @@
                     <div class="fieldDescription checkboxFieldDescription">Shows a notice and refreshes the page once Jellyfin is back. Also covers container restarts. Browsers pick up a change here the next time they load the site.</div>
                 </div>
 
+                <div class="checkboxContainer checkboxContainer-withDescription">
+                    <label class="emby-checkbox-label">
+                        <input is="emby-checkbox" type="checkbox" id="rwiUpdate" />
+                        <span>Install plugin updates before restarting</span>
+                    </label>
+                    <div class="fieldDescription checkboxFieldDescription">Any available updates go in right before the restart, so you don't need a second one. If an update fails or takes more than 5 minutes, Jellyfin restarts without it. Doesn't update Jellyfin itself.</div>
+                </div>
+
                 <div id="rwiOptions">
                     <div class="checkboxContainer checkboxContainer-withDescription">
                         <label class="emby-checkbox-label">
@@ -170,6 +178,8 @@
                 if (status.Restarting) {
                     wentDown = true;
                     text = 'Jellyfin is restarting…';
+                } else if (status.Pending && status.Updating) {
+                    text = 'Installing plugin updates before the restart.';
                 } else if (status.Pending) {
                     text = count ? 'Waiting for ' + watching + ' to end.' : 'Nobody is streaming. Restarting within about a minute.';
                     if (status.RestartAt) {
@@ -268,10 +278,11 @@
             }
 
             el('rwiHold').addEventListener('change', function () { saveBox(this, 'HoldRestarts'); });
+            el('rwiUpdate').addEventListener('change', function () { saveBox(this, 'UpdateBeforeRestart'); });
             el('rwiTell').addEventListener('change', function () { saveBox(this, 'ShowRestartNotice'); });
 
             page.addEventListener('pageshow', function () {
-                ApiClient.getPluginConfiguration(pluginId).then(function (config) { el('rwiHold').checked = config.HoldRestarts; el('rwiTell').checked = config.ShowRestartNotice; });
+                ApiClient.getPluginConfiguration(pluginId).then(function (config) { el('rwiHold').checked = config.HoldRestarts; el('rwiTell').checked = config.ShowRestartNotice; el('rwiUpdate').checked = config.UpdateBeforeRestart; });
                 clearInterval(timer);
                 refresh();
                 timer = setInterval(function () {

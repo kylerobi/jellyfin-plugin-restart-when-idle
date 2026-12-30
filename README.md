@@ -5,6 +5,7 @@ Keeps a restart from cutting off people who are watching. When you press **Resta
 - **Works with Jellyfin's own Restart button**, and with anything else that asks Jellyfin to restart, such as another plugin or the API.
 - **Shows who you're waiting for:** Dashboard → Restart When Idle lists each active stream.
 - **Set a time:** restart at a time you choose even if someone is still streaming. They get a message on screen 5 minutes and 1 minute before.
+- **Updates plugins first:** right before a restart, it runs Jellyfin's Update Plugins task, so one restart covers the updates too. You can turn this off.
 - **Restart anyway or cancel** at any point. Pressing Restart in the web client opens a popup that lists who is still watching, with both choices.
 - **Tells people on the website** that the server is restarting, and refreshes the page once it's fully back. A playing video isn't covered or refreshed.
 
@@ -50,6 +51,7 @@ Only restarts asked for inside Jellyfin wait. These still happen straight away:
 - The one-minute wait covers the gap between two episodes. If nobody has streamed for the last minute, Restart happens within a few seconds.
 - A waiting restart is forgotten if Jellyfin restarts for another reason.
 - Messages only show in apps that support them, and some show them for just a few seconds.
+- Before every restart it holds, the plugin runs Jellyfin's own **Update Plugins** task, which checks your repositories and installs what's new. If an update fails, or the task takes more than 5 minutes, Jellyfin restarts without it. If someone starts watching meanwhile, the restart waits for them. Plugins with automatic updates turned off are left alone, and Jellyfin itself isn't updated. Untick **Install plugin updates before restarting** to skip this.
 - To go back to Jellyfin's normal behaviour, untick **Make Jellyfin's own Restart button wait too** on the plugin's page.
 - The popup is a small script added to the web client's page as it is served; no files are changed. Apps other than the web client get a short message instead.
 
@@ -64,7 +66,7 @@ Only restarts asked for inside Jellyfin wait. These still happen straight away:
 
 ## Security
 
-The plugin's page and endpoints need an administrator. It makes no requests to other servers.
+The plugin's page and endpoints need an administrator. It makes no requests to other servers itself; the Update Plugins task downloads from the repositories you've added to Jellyfin.
 
 ## Building
 
