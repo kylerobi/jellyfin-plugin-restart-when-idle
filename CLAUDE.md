@@ -10,6 +10,7 @@ Jellyfin plugin (C#, `Jellyfin.Plugin.RestartWhenIdle/`) that makes restarts wai
 
 - `WebHook` adds `client.js` to the web client's page. The script watches for `POST /System/Restart` (XMLHttpRequest and fetch) and shows the popup; its `X-Restart-When-Idle` header stops the server also sending a message. Any failure must serve the page unchanged.
 - The notice: `client.js` watches Jellyfin's live connection and failed requests, then `probe.js` (shared with `offline.html`) decides between restarting, unreachable and back. `sw.js` shows `offline.html` when a page load fails. It's appended to the web client's own `/web/serviceworker.js`, and also served at `/RestartWhenIdle/sw.js` for the front address, because `/web/` already has a worker. Test it through a proxy that answers 502 as well as directly.
+- `sw.js` also holds HLS playlist and segment requests while Jellyfin is down: the web player destroys itself on the first 5xx. It sends padding bytes at once, because hls.js gives up after 10 s without a first byte. Direct play isn't touched. Both workers must be served `no-store`, or Cloudflare keeps the old script for hours (stale workers also spoil tests behind a caching proxy).
 - Agent Access depends on the keyed service `RestartWhenIdle.Original`, `GET /RestartWhenIdle` and the `HoldRestarts` setting. Don't rename or change them without updating it.
 
 ## Testing

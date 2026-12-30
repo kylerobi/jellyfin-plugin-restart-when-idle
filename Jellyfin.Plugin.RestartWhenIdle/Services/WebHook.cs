@@ -91,7 +91,7 @@ public sealed class WebHook(IServerConfigurationManager serverConfig, IServerApp
                     bytes = edited;
                     context.Response.Headers.ETag = default;
                     context.Response.Headers.LastModified = default;
-                    context.Response.Headers.CacheControl = "no-cache";
+                    context.Response.Headers.CacheControl = isWorker ? "no-store" : "no-cache";
                     context.Response.ContentLength = bytes.Length;
                 }
             }

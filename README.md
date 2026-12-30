@@ -54,6 +54,7 @@ Only restarts asked for inside Jellyfin wait. These still happen straight away:
 ## The restarting notice
 
 - **Site already open:** a notice appears over the page. Once Jellyfin is ready, the page refreshes. If a video is playing or a text box has something typed in it, the page isn't refreshed; a small bar offers a Refresh button instead.
+- **Converted (transcoded) videos:** the browser waits for Jellyfin and carries on where it was, instead of stopping with an error. This works for up to about two minutes. iPhones and iPads use Apple's own player, which may stop; the page then returns to that title.
 - **Site opened during the restart:** a waiting page shows and opens the site when it's ready. This needs HTTPS, and only works in browsers that have opened the site before with the plugin installed. A first-time visitor sees whatever your reverse proxy shows.
 - It works for container restarts too, because the browser notices that the server has gone.
 - It covers the web client. Apps with their own interface (TV apps, Swiftfin, Infuse) don't show it.

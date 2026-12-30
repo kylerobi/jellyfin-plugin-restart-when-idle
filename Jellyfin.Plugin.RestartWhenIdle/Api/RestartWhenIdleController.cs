@@ -33,7 +33,9 @@ public class RestartWhenIdleController(RestartQueue queue, IServerConfigurationM
 
         var baseUrl = WebHook.GetBaseUrl(serverConfig);
         Response.Headers["Service-Worker-Allowed"] = baseUrl + "/";
-        Response.Headers.CacheControl = "no-cache";
+
+        // Not "no-cache": Cloudflare keeps .js files for hours anyway, which would delay updates.
+        Response.Headers.CacheControl = "no-store";
         return Content(WebScripts.ServiceWorker(baseUrl, host.FriendlyName), "application/javascript; charset=utf-8");
     }
 

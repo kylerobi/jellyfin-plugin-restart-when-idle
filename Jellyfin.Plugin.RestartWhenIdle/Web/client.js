@@ -21,6 +21,13 @@
         }
     }
 
+    var lastTitle = null;  // the title whose video was last asked for
+
+    function title(url) {
+        var found = /\/(?:videos|audio)\/([0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12})\//i.exec(url);
+        return found && found[1].replace(/-/g, '');
+    }
+
     function isOurs(url) {
         try {
             return new URL(url, location.href).origin === location.origin;
@@ -40,6 +47,7 @@
     XMLHttpRequest.prototype.open = function (method, url) {
         this.rwiRestart = isRestart(method, url);
         this.rwiOurs = isOurs(url);
+        if (this.rwiOurs) { lastTitle = title(url) || lastTitle; }
         return open.apply(this, arguments);
     };
     XMLHttpRequest.prototype.send = function () {
@@ -186,9 +194,11 @@
     }
 
     function media() {
-        return Array.prototype.filter.call(document.querySelectorAll('video, audio'), function (item) {
+        var found = Array.prototype.filter.call(document.querySelectorAll('video, audio'), function (item) {
             return !item.ended && item.currentSrc && item.duration && !(item.muted && item.loop);
         })[0] || null;
+        if (found) { lastTitle = title(found.currentSrc) || lastTitle; }
+        return found;
     }
 
     // Called when Jellyfin announces a restart.
@@ -298,6 +308,9 @@
         } else {
             // Spread people out a little, so they don't all load the site in the same moment.
             write(serverName + ' is back', 'Refreshing…');
+
+            // The player gave up during the restart: go back to that title, where Resume is one press away.
+            if (/^#\/video/.test(location.hash) && lastTitle) { history.replaceState(null, '', '#/details?id=' + lastTitle); }
             setTimeout(function () { location.reload(); }, Math.random() * 1500);
         }
     }

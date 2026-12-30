@@ -7,7 +7,7 @@ public static class WebScripts
 {
     private static readonly Lazy<string> Probe = new(() => Read("probe.js"));
     private static readonly Lazy<string> ClientScript = new(() => Probe.Value + "\n" + Read("client.js"));
-    private static readonly Lazy<string> Worker = new(() => Read("sw.js").Replace(
+    private static readonly Lazy<string> Worker = new(() => Read("sw.js").Replace("/*PROBE*/", Probe.Value, StringComparison.Ordinal).Replace(
         "/*PAGE*/''",
         JsonSerializer.Serialize(Read("offline.html").Replace("/*PROBE*/", Probe.Value, StringComparison.Ordinal)),
         StringComparison.Ordinal));
