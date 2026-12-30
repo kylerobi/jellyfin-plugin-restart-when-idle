@@ -141,6 +141,7 @@
                 </div>
 
                 <h2 class="sectionTitle">Settings</h2>
+                <p class="rwiHint">Changes are saved as you make them.</p>
                 <div class="rwiSetting">
                     <label class="emby-checkbox-label">
                         <input is="emby-checkbox" type="checkbox" id="rwiHold" />
@@ -289,7 +290,7 @@
                 }).then(function (config) {
                     config[name] = value;
                     return ApiClient.updatePluginConfiguration(pluginId, config);
-                }).then(function () { Dashboard.hideLoadingMsg(); }, function () {
+                }).then(function (result) { Dashboard.processPluginConfigurationUpdateResult(result); }, function () {
                     undo();
                     Dashboard.alert("That wasn't saved. Try again.");
                 });
@@ -301,8 +302,18 @@
             }
 
             var idleMinutes = 1;
-            el('rwiIdle').addEventListener('change', function () {
-                var box = this;
+            var typing = null;
+
+            // Also saves shortly after typing stops, so leaving the page without clicking elsewhere keeps the number.
+            el('rwiIdle').addEventListener('input', function () {
+                clearTimeout(typing);
+                typing = setTimeout(function () { if (el('rwiIdle').checkValidity()) { saveIdle(); } }, 1000);
+            });
+            el('rwiIdle').addEventListener('change', saveIdle);
+
+            function saveIdle() {
+                clearTimeout(typing);
+                var box = el('rwiIdle');
                 var value = Number(box.value);
                 if (!box.checkValidity()) {
                     box.value = idleMinutes;
@@ -310,10 +321,12 @@
                     return;
                 }
 
+                if (value === idleMinutes) { return; }
+
                 var before = idleMinutes;
                 idleMinutes = value;
                 save('IdleMinutes', value, function () { box.value = idleMinutes = before; });
-            });
+            }
 
             el('rwiHold').addEventListener('change', function () { saveBox(this, 'HoldRestarts'); });
             el('rwiUpdate').addEventListener('change', function () { saveBox(this, 'UpdateBeforeRestart'); });
