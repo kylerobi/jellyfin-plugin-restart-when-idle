@@ -101,53 +101,64 @@
     });
 })();
 </script>
+            <style>
+                #rwiPage .rwiCard { max-width: 46em; box-sizing: border-box; padding: 1.2em 1.4em; margin: 0 0 2em; border-radius: .8em; background: rgba(128, 128, 128, .12); }
+                #rwiPage #rwiState { margin: 0; font-size: 1.15em; font-weight: 600; }
+                #rwiPage .rwiStream { margin-top: .6em; overflow-wrap: anywhere; }
+                #rwiPage .rwiAt { display: flex; flex-wrap: wrap; align-items: center; gap: .2em 1em; min-height: 3.2em; margin-top: .8em; }
+                #rwiPage .rwiAt label, #rwiPage .rwiSetting label { width: auto; margin: 0; }
+                #rwiPage .rwiAt #rwiTime { width: 9em; margin: 0; }
+                #rwiPage .rwiHint { opacity: .75; font-size: .92em; line-height: 1.45; }
+                #rwiPage .rwiButtons { display: flex; flex-wrap: wrap; gap: .7em; margin-top: 1em; }
+                #rwiPage .rwiButtons button { margin: 0; }
+                #rwiPage .rwiSetting { max-width: 46em; margin: 0 0 1.3em; }
+                #rwiPage .rwiSetting .rwiHint { padding-left: 2.6em; margin-top: .15em; }
+            </style>
             <div class="verticalSection">
                 <h2 class="sectionTitle">Restart When Idle</h2>
-                <p>Restarts Jellyfin once nobody has been streaming for a minute, so no one's video is cut off. Paused videos count as streaming.</p>
-                <p id="rwiState" role="status" style="font-weight:600;"></p>
-                <div id="rwiStreams" class="paperList" style="margin-bottom:1.5em;"></div>
 
-                <div class="checkboxContainer checkboxContainer-withDescription">
+                <div class="rwiCard">
+                    <p id="rwiState" role="status"></p>
+                    <div id="rwiStreams"></div>
+                    <div id="rwiOptions">
+                        <div class="rwiAt">
+                            <label class="emby-checkbox-label">
+                                <input is="emby-checkbox" type="checkbox" id="rwiUseTime" />
+                                <span>Don't wait longer than a set time</span>
+                            </label>
+                            <input is="emby-input" type="time" id="rwiTime" aria-label="Restart no later than" style="display:none;" />
+                        </div>
+                        <div class="rwiHint" id="rwiTimeHint" style="display:none;">Anyone still watching then is warned 5 minutes and 1 minute before.</div>
+                    </div>
+                    <div class="rwiButtons">
+                        <button is="emby-button" type="button" id="rwiStart" class="raised button-submit"><span>Restart when idle</span></button>
+                        <button is="emby-button" type="button" id="rwiNow" class="raised"><span>Restart anyway</span></button>
+                        <button is="emby-button" type="button" id="rwiCancel" class="raised button-cancel" style="display:none;"><span>Cancel restart</span></button>
+                    </div>
+                </div>
+
+                <h2 class="sectionTitle">Settings</h2>
+                <div class="rwiSetting">
                     <label class="emby-checkbox-label">
                         <input is="emby-checkbox" type="checkbox" id="rwiHold" />
-                        <span>Make Jellyfin's own Restart button wait too</span>
+                        <span>Wait for streams to end</span>
                     </label>
-                    <div class="fieldDescription checkboxFieldDescription">Covers every restart asked for inside Jellyfin. Restarting the container, the service or the whole machine still happens straight away.</div>
+                    <div class="rwiHint">Holds Jellyfin's Restart button, and other plugins' restarts, until nobody has streamed for a minute.</div>
                 </div>
-
-                <div class="checkboxContainer checkboxContainer-withDescription">
-                    <label class="emby-checkbox-label">
-                        <input is="emby-checkbox" type="checkbox" id="rwiTell" />
-                        <span>Tell people on the website when Jellyfin is restarting</span>
-                    </label>
-                    <div class="fieldDescription checkboxFieldDescription">Shows a notice and refreshes the page once Jellyfin is back. Also covers container restarts. Browsers pick up a change here the next time they load the site.</div>
-                </div>
-
-                <div class="checkboxContainer checkboxContainer-withDescription">
+                <div class="rwiSetting">
                     <label class="emby-checkbox-label">
                         <input is="emby-checkbox" type="checkbox" id="rwiUpdate" />
                         <span>Install plugin updates before restarting</span>
                     </label>
-                    <div class="fieldDescription checkboxFieldDescription">Any available updates go in right before the restart, so you don't need a second one. If an update fails or takes more than 5 minutes, Jellyfin restarts without it. Doesn't update Jellyfin itself.</div>
+                    <div class="rwiHint">If an update fails or takes more than 5 minutes, Jellyfin restarts without it.</div>
                 </div>
-
-                <div id="rwiOptions">
-                    <div class="checkboxContainer checkboxContainer-withDescription">
-                        <label class="emby-checkbox-label">
-                            <input is="emby-checkbox" type="checkbox" id="rwiUseTime" />
-                            <span>Restart at a set time even if someone is still streaming</span>
-                        </label>
-                        <div class="fieldDescription checkboxFieldDescription">Anyone still streaming gets a message on screen 5 minutes and 1 minute before, on apps that can show messages. Their video may stop at the restart.</div>
-                    </div>
-                    <div class="inputContainer" id="rwiTimeBox" style="display:none;">
-                        <input is="emby-input" type="time" id="rwiTime" label="Restart at:" />
-                        <div class="fieldDescription">The next time the clock reaches this time, in this browser's time zone.</div>
-                    </div>
+                <div class="rwiSetting">
+                    <label class="emby-checkbox-label">
+                        <input is="emby-checkbox" type="checkbox" id="rwiTell" />
+                        <span>Show a restarting notice on the website</span>
+                    </label>
+                    <div class="rwiHint">The page refreshes by itself once Jellyfin is back.</div>
                 </div>
-
-                <button is="emby-button" type="button" id="rwiStart" class="raised button-submit block"><span>Restart when idle</span></button>
-                <button is="emby-button" type="button" id="rwiNow" class="raised block"><span>Restart anyway</span></button>
-                <button is="emby-button" type="button" id="rwiCancel" class="raised button-cancel block" style="display:none;"><span>Cancel restart</span></button>
             </div>
         </div>
     </div>
@@ -186,7 +197,7 @@
                         text += ' Restarts at ' + new Date(status.RestartAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + ' at the latest.';
                     }
                 } else {
-                    text = (wentDown ? 'Jellyfin has restarted. ' : '') + (count ? watching + ' active now.' : 'Nobody is streaming now.');
+                    text = (wentDown ? 'Jellyfin has restarted. ' : '') + (count ? watching + ' active now.' : 'Nobody is streaming.');
                 }
 
                 el('rwiState').textContent = text;
@@ -196,24 +207,14 @@
                 list.textContent = '';
                 status.Streams.forEach(function (stream) {
                     var item = document.createElement('div');
-                    item.className = 'listItem';
-                    var body = document.createElement('div');
-                    body.className = 'listItemBody two-line';
-                    var title = document.createElement('div');
-                    title.className = 'listItemBodyText';
-                    title.textContent = stream.User + ' - ' + stream.Device;
-                    var playing = document.createElement('div');
-                    playing.className = 'listItemBodyText secondary';
-                    playing.textContent = (stream.Paused ? 'Paused: ' : 'Playing: ') + stream.Item;
-                    body.appendChild(title);
-                    body.appendChild(playing);
-                    item.appendChild(body);
+                    item.className = 'rwiStream';
+                    item.textContent = stream.User + ' on ' + stream.Device + ': ' + stream.Item + (stream.Paused ? ' (paused)' : '');
                     list.appendChild(item);
                 });
 
                 show('rwiOptions', !status.Restarting);
                 show('rwiStart', !status.Restarting);
-                el('rwiStart').querySelector('span').textContent = status.Pending ? 'Update restart time' : 'Restart when idle';
+                el('rwiStart').querySelector('span').textContent = status.Pending ? 'Change time' : 'Restart when idle';
                 show('rwiNow', !status.Restarting);
                 el('rwiNow').querySelector('span').textContent = count ? 'Restart anyway' : 'Restart now';
                 streaming = count;
@@ -234,7 +235,8 @@
             }
 
             el('rwiUseTime').addEventListener('change', function () {
-                show('rwiTimeBox', this.checked);
+                show('rwiTime', this.checked);
+                show('rwiTimeHint', this.checked);
             });
 
             el('rwiStart').addEventListener('click', function () {

@@ -52,7 +52,7 @@ Only restarts asked for inside Jellyfin wait. These still happen straight away:
 - A waiting restart is forgotten if Jellyfin restarts for another reason.
 - Messages only show in apps that support them, and some show them for just a few seconds.
 - Before every restart it holds, the plugin runs Jellyfin's own **Update Plugins** task, which checks your repositories and installs what's new. If an update fails, or the task takes more than 5 minutes, Jellyfin restarts without it. If someone starts watching meanwhile, the restart waits for them. Plugins with automatic updates turned off are left alone, and Jellyfin itself isn't updated. Untick **Install plugin updates before restarting** to skip this.
-- To go back to Jellyfin's normal behaviour, untick **Make Jellyfin's own Restart button wait too** on the plugin's page.
+- To go back to Jellyfin's normal behaviour, untick **Wait for streams to end** on the plugin's page.
 - The popup is a small script added to the web client's page as it is served; no files are changed. Apps other than the web client get a short message instead.
 
 ## The restarting notice
@@ -62,7 +62,7 @@ Only restarts asked for inside Jellyfin wait. These still happen straight away:
 - **Site opened during the restart:** a waiting page shows and opens the site when it's ready. This needs HTTPS, and only works in browsers that have opened the site before with the plugin installed. A first-time visitor sees whatever your reverse proxy shows.
 - It works for container restarts too, because the browser notices that the server has gone.
 - It covers the web client. Apps with their own interface (TV apps, Swiftfin, Infuse) don't show it.
-- To turn it off, untick **Tell people on the website when Jellyfin is restarting**. Browsers pick that up the next time they load the site.
+- To turn it off, untick **Show a restarting notice on the website**. Browsers pick that up the next time they load the site.
 
 ## Security
 
