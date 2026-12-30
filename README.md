@@ -1,6 +1,6 @@
 # Restart When Idle for Jellyfin
 
-Keeps a restart from cutting off people who are watching. When you press **Restart** in the Dashboard, Jellyfin waits until nobody has been streaming for a minute, then restarts.
+Keeps a restart from cutting off people who are watching. When you press **Restart** in the Dashboard, Jellyfin waits until nobody has been streaming for a minute (or longer, if you choose), then restarts.
 
 - **Works with Jellyfin's own Restart button**, and with anything else that asks Jellyfin to restart, such as another plugin or the API.
 - **Shows who you're waiting for:** Dashboard → Restart When Idle lists each active stream.
@@ -48,7 +48,7 @@ Only restarts asked for inside Jellyfin wait. These still happen straight away:
 ## How it works
 
 - A stream is any session that is playing something, including music and paused videos. A video left paused holds the restart until it's stopped, or until the time you set.
-- The one-minute wait covers the gap between two episodes. If nobody has streamed for the last minute, Restart happens within a few seconds.
+- The wait after the last stream covers the gap between two episodes. It's one minute; change it with **Restart after nobody has streamed for** (1 minute to 24 hours). If nobody has streamed for that long already, Restart happens within a few seconds. After Jellyfin starts, one minute without streams is enough.
 - A waiting restart is forgotten if Jellyfin restarts for another reason.
 - Messages only show in apps that support them, and some show them for just a few seconds.
 - Before every restart it holds, the plugin runs Jellyfin's own **Update Plugins** task, which checks your repositories and installs what's new. If an update fails, or the task takes more than 5 minutes, Jellyfin restarts without it. If someone starts watching meanwhile, the restart waits for them. Plugins with automatic updates turned off are left alone, and Jellyfin itself isn't updated. Untick **Install plugin updates before restarting** to skip this.

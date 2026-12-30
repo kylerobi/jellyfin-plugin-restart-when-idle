@@ -11,7 +11,7 @@ using Microsoft.Extensions.Logging;
 namespace Jellyfin.Plugin.RestartWhenIdle.Services;
 
 /// <summary>
-/// Holds a restart until nobody has been streaming for a minute, or until a set time.
+/// Holds a restart until nobody has been streaming for a while (a minute, unless set otherwise), or until a set time.
 /// Plugin updates are installed first if that's turned on, so one restart covers them.
 /// A held restart is kept in memory only, so any restart clears it.
 /// </summary>
@@ -24,8 +24,8 @@ public sealed class RestartQueue(
 {
     private static readonly TimeSpan CheckEvery = TimeSpan.FromSeconds(5);
 
-    // Between two episodes a client reports nothing playing for a moment, so one empty check isn't enough.
-    private static readonly TimeSpan IdleFor = TimeSpan.FromSeconds(60);
+    // After a start, clients that were streaming need a moment to report again.
+    private static readonly TimeSpan SettleAfterStart = TimeSpan.FromMinutes(1);
     private static readonly TimeSpan WarnBefore = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan LastWarning = TimeSpan.FromMinutes(1);
 
@@ -37,8 +37,9 @@ public sealed class RestartQueue(
     private readonly Lock _lock = new();
     private readonly HashSet<string> _warned = new(StringComparer.Ordinal);
 
-    // After a start, clients that were streaming need a moment to report again, so begin as "just stopped".
-    private DateTime _lastStream = DateTime.UtcNow;
+    private readonly DateTime _started = DateTime.UtcNow;
+
+    private DateTime? _lastStream;   // null until someone streams after a start
     private DateTime? _restartAt;
     private bool _pending;
     private bool _restarting;
@@ -52,6 +53,9 @@ public sealed class RestartQueue(
         var streams = GetStreams();
         lock (_lock)
         {
+            int? restartsIn = _pending && streams.Count == 0
+                ? Math.Max(0, (int)Math.Ceiling((IdleAt() - DateTime.UtcNow).TotalSeconds))
+                : null;
             return new RestartStatus(
                 _pending,
                 _restarting,
@@ -61,7 +65,9 @@ public sealed class RestartQueue(
                     s.UserName ?? string.Empty,
                     s.DeviceName ?? string.Empty,
                     s.NowPlayingItem?.Name ?? string.Empty,
-                    s.PlayState?.IsPaused == true)).ToList());
+                    s.PlayState?.IsPaused == true)).ToList(),
+                IdleMinutes,
+                restartsIn);
         }
     }
 
@@ -73,7 +79,7 @@ public sealed class RestartQueue(
         var streams = GetStreams().Count;
         lock (_lock)
         {
-            if (streams == 0 && DateTime.UtcNow - _lastStream >= IdleFor)
+            if (streams == 0 && DateTime.UtcNow >= IdleAt())
             {
                 logger.LogInformation("Nobody is streaming: restarting Jellyfin");
                 UpdateThenRestart();
@@ -164,6 +170,14 @@ public sealed class RestartQueue(
     // Paused videos count too: a restart would break them for whoever comes back to press play.
     private List<SessionInfo> GetStreams() => sessions.Sessions.Where(s => s.NowPlayingItem is not null).ToList();
 
+    private static int IdleMinutes => Plugin.Instance?.Configuration.IdleMinutes ?? 1;
+
+    /// <summary>
+    /// When nobody has been streaming for long enough. Between two episodes a client reports nothing playing for a
+    /// moment, so this is never right away. A long wait isn't repeated after every start if nobody has streamed since.
+    /// </summary>
+    private DateTime IdleAt() => _lastStream + TimeSpan.FromMinutes(IdleMinutes) ?? _started + SettleAfterStart;
+
     private async Task CheckAsync(CancellationToken cancellationToken)
     {
         var streams = GetStreams();
@@ -185,7 +199,7 @@ public sealed class RestartQueue(
             }
 
             _force |= now >= _restartAt;
-            if (_force || now - _lastStream >= IdleFor)
+            if (_force || (streams.Count == 0 && now >= IdleAt()))
             {
                 // While updates install this does nothing. If someone starts watching meanwhile, the restart waits for them.
                 if (!_updating)
@@ -326,7 +340,7 @@ public sealed class RestartQueue(
 }
 
 /// <summary>What the plugin's page shows.</summary>
-public sealed record RestartStatus(bool Pending, bool Restarting, bool Updating, DateTime? RestartAt, IReadOnlyList<ActiveStream> Streams);
+public sealed record RestartStatus(bool Pending, bool Restarting, bool Updating, DateTime? RestartAt, IReadOnlyList<ActiveStream> Streams, int IdleMinutes, int? RestartsIn);
 
 /// <summary>A stream a restart would cut off.</summary>
 public sealed record ActiveStream(string User, string Device, string Item, bool Paused);

@@ -104,6 +104,8 @@
         return node;
     }
 
+    function minutes(count) { return count === 1 ? 'a minute' : count + ' minutes'; }
+
     function close() {
         clearInterval(timer);
         if (dialog) {
@@ -143,7 +145,8 @@
         // Names come from users and their apps, so they are only ever set as text.
         function render(now) {
             var count = now.Streams.length;
-            buttons.children[0].textContent = now.Updating ? 'Close' : 'Wait for them';
+            buttons.children[0].textContent = now.Updating || !count ? 'Close' : 'Wait for them';
+            buttons.children[1].textContent = count ? 'Restart anyway' : 'Restart now';
             buttons.children[1].style.display = now.Updating && (anyway || !count) ? 'none' : '';
             if (now.Updating) {
                 title.textContent = 'Installing plugin updates';
@@ -153,7 +156,7 @@
             }
 
             title.textContent = count ? (count === 1 ? '1 stream is' : count + ' streams are') + ' still active' : 'Restarting soon';
-            text.textContent = count ? 'Jellyfin will restart once nobody has been streaming for a minute.' : 'Nobody is streaming now. Jellyfin restarts within about a minute.';
+            text.textContent = count ? 'Jellyfin will restart once nobody has been streaming for ' + minutes(now.IdleMinutes) + '.' : 'Nobody is streaming now. Jellyfin restarts ' + (now.RestartsIn > 60 ? 'in about ' + minutes(Math.ceil(now.RestartsIn / 60)) : 'within about a minute') + '.';
             list.textContent = '';
             now.Streams.forEach(function (stream) {
                 list.appendChild(element('li', stream.User + ' on ' + stream.Device + ': ' + stream.Item + (stream.Paused ? ' (paused)' : '')));
