@@ -29,8 +29,8 @@ The notice people see on the website during a restart:
 ## Install
 
 1. In Jellyfin, open **Dashboard → Plugins → Repositories** and add:
-   - Name: `KyleRobi Beta`
-   - URL: `https://raw.githubusercontent.com/kylerobi/jellyfin-plugin-repo/main/manifest-beta.json`
+   - Name: `KyleRobi`
+   - URL: `https://raw.githubusercontent.com/kylerobi/jellyfin-plugin-repo/main/manifest.json`
 2. Install **Restart When Idle** from the catalog and restart Jellyfin. That first restart doesn't wait, because the plugin isn't running yet.
 
 **Tabs and Menus:** Restart When Idle is meant to run together with [Tabs and Menus](https://github.com/kylerobi/jellyfin-plugin-tabs-and-menus). If that plugin is missing, the settings page offers to install it; if you still have Custom Tabs, it offers to replace it and keeps your tabs and settings. Restart When Idle works without it too.
