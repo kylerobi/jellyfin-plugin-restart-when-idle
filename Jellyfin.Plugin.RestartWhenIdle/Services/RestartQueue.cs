@@ -52,26 +52,35 @@ public sealed class RestartQueue(
         }
     }
 
-    /// <summary>Holds a restart asked for elsewhere in Jellyfin, and tells whoever asked for it.</summary>
+    /// <summary>
+    /// Holds a restart asked for elsewhere in Jellyfin, and tells whoever asked for it (unless their page shows the popup).
+    /// </summary>
     public void Hold()
     {
+        var streams = GetStreams().Count;
         lock (_lock)
         {
+            if (streams == 0 && DateTime.UtcNow - _lastStream >= IdleFor)
+            {
+                logger.LogInformation("Nobody is streaming: restarting Jellyfin");
+                Restart();
+                return;
+            }
+
             // A second press must not drop a time that was already set.
             _pending = true;
         }
 
-        var streams = GetStreams().Count;
         logger.LogInformation("Restart held until nobody is streaming ({Count} active)", streams);
 
         var user = httpContext.HttpContext?.User;
         var deviceId = user?.FindFirst("Jellyfin-DeviceId")?.Value;
-        if (streams == 0 || string.IsNullOrEmpty(deviceId))
+        if (streams == 0 || string.IsNullOrEmpty(deviceId) || httpContext.HttpContext!.Request.Headers.ContainsKey("X-Restart-When-Idle"))
         {
             return;
         }
 
-        var text = $"Waiting for {streams} {(streams == 1 ? "stream" : "streams")} to end. To restart now or cancel, open Dashboard > Restart When Idle.";
+        var text = $"Waiting for {streams} {(streams == 1 ? "stream" : "streams")} to end. To restart anyway or cancel, open Dashboard > Restart When Idle.";
         foreach (var session in sessions.Sessions.Where(s => s.DeviceId == deviceId).ToList())
         {
             _ = ShowAsync(session, "Restart is waiting", text, CancellationToken.None);
@@ -89,7 +98,7 @@ public sealed class RestartQueue(
             _warned.Clear();
         }
 
-        logger.LogInformation("Restart held until nobody is streaming, set time: {RestartAt}", restartAt?.ToString("u", CultureInfo.InvariantCulture) ?? "no set time");
+        logger.LogInformation("Restart held until nobody is streaming; latest restart time: {RestartAt}", restartAt?.ToString("u", CultureInfo.InvariantCulture) ?? "none");
     }
 
     public void Cancel()

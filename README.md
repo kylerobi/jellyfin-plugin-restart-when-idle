@@ -5,9 +5,10 @@ Keeps a restart from cutting off people who are watching. When you press **Resta
 - **Works with Jellyfin's own Restart button**, and with anything else that asks Jellyfin to restart, such as another plugin or the API.
 - **Shows who you're waiting for:** Dashboard → Restart When Idle lists each active stream.
 - **Set a time:** restart at a time you choose even if someone is still streaming. They get a message on screen 5 minutes and 1 minute before.
-- **Restart now or cancel** at any point.
+- **Restart anyway or cancel** at any point. Pressing Restart in the web client opens a popup that lists who is still watching, with both choices.
+- **Tells people on the website** that the server is restarting, and refreshes the page once it's fully back. A playing video isn't covered or refreshed.
 
-Requires **Jellyfin 12**. No other plugins are needed.
+Requires **Jellyfin 12**.
 
 ## Screenshots
 
@@ -15,18 +16,24 @@ From a stock Jellyfin 12.4 web client with no custom CSS.
 
 Pressing Restart while someone is watching:
 
-![Dashboard message: Waiting for 1 stream to end](docs/screenshots/restart-button.png)
+![Popup listing the active stream, with Wait for them, Restart anyway and Don't restart](docs/screenshots/restart-button.png)
 
 The plugin's page, with a restart time set:
 
 ![Restart When Idle page](docs/screenshots/page.png)
 
+The notice people see on the website during a restart:
+
+![Notice: Jellyfin is restarting](docs/screenshots/restarting.png)
+
 ## Install
 
 1. In Jellyfin, open **Dashboard → Plugins → Repositories** and add:
-   - Name: `KyleRobi Beta`
-   - URL: `https://raw.githubusercontent.com/kylerobi/jellyfin-plugin-repo/main/manifest-beta.json`
+   - Name: `KyleRobi`
+   - URL: `https://raw.githubusercontent.com/kylerobi/jellyfin-plugin-repo/main/manifest.json`
 2. Install **Restart When Idle** from the catalog and restart Jellyfin. That first restart doesn't wait, because the plugin isn't running yet.
+
+**Tabs and Menus:** Restart When Idle is meant to run together with [Tabs and Menus](https://github.com/kylerobi/jellyfin-plugin-tabs-and-menus). If that plugin is missing, the settings page offers to install it; if you still have Custom Tabs, it offers to replace it and keeps your tabs and settings. Restart When Idle works without it too.
 
 ## What it can't hold back
 
@@ -44,6 +51,16 @@ Only restarts asked for inside Jellyfin wait. These still happen straight away:
 - A waiting restart is forgotten if Jellyfin restarts for another reason.
 - Messages only show in apps that support them, and some show them for just a few seconds.
 - To go back to Jellyfin's normal behaviour, untick **Make Jellyfin's own Restart button wait too** on the plugin's page.
+- The popup is a small script added to the web client's page as it is served; no files are changed. Apps other than the web client get a short message instead.
+
+## The restarting notice
+
+- **Site already open:** a notice appears over the page. Once Jellyfin is ready, the page refreshes. If a video is playing or a text box has something typed in it, the page isn't refreshed; a small bar offers a Refresh button instead.
+- **Converted (transcoded) videos:** the browser waits for Jellyfin and carries on where it was, instead of stopping with an error. This works for up to about two minutes. iPhones and iPads use Apple's own player, which may stop; the page then returns to that title.
+- **Site opened during the restart:** a waiting page shows and opens the site when it's ready. This needs HTTPS, and only works in browsers that have opened the site before with the plugin installed. A first-time visitor sees whatever your reverse proxy shows.
+- It works for container restarts too, because the browser notices that the server has gone.
+- It covers the web client. Apps with their own interface (TV apps, Swiftfin, Infuse) don't show it.
+- To turn it off, untick **Tell people on the website when Jellyfin is restarting**. Browsers pick that up the next time they load the site.
 
 ## Security
 
